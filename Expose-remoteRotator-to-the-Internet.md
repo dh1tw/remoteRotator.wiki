@@ -28,7 +28,6 @@ And copy the following content into the file:
         basicauth "tobias" mypwd {
                 realm "remoteRotator"
                 /
-                /ws
         }
         proxy / localhost:7070
         proxy /ws localhost:7070 {
