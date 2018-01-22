@@ -24,7 +24,7 @@ And copy the following content into the file:
 ```
 :8080 {
         gzip
-        log ./access.log
+        log /tmp/caddy_access.log
         basicauth "tobias" mypwd {
                 realm "remoteRotator"
                 /
@@ -86,7 +86,7 @@ rotators.dh1tw.de {
                 alpine http/1.1
         }
         gzip
-        log ./access.log
+        /tmp/caddy_access.log
         basicauth "tobias" mypwd {
                 realm "remoteRotator"
                 /
