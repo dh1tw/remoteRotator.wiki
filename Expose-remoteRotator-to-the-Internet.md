@@ -91,7 +91,6 @@ rotators.dh1tw.de {
         basicauth "tobias" mypwd {
                 realm "remoteRotator"
                 /
-                /ws
         }
         proxy / localhost:7000
         proxy /ws localhost:7000 {
@@ -154,6 +153,8 @@ https://rotators.dh1tw.de
 http://rotators.dh1tw.de
 ```
 
-When browsing to our domain, the connection has now the TLS padlock next to the URL. Sweet!
+When browsing to our domain, the connection has now the TLS padlock next to the URL.
+
+Unfortunately, there is a small caveat: While this works fine with Chrome & Firefox, Safari doesn't support BasicAuth through websockets.
 
 ![](https://i.imgur.com/qoZF1io.png)
