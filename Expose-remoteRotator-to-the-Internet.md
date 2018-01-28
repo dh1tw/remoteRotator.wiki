@@ -83,7 +83,7 @@ So let's update our `caddyfile`:
 ```
 rotators.dh1tw.de {
         tls {
-                alpine http/1.1
+                alpn http/1.1
         }
         gzip
         /tmp/caddy_access.log
