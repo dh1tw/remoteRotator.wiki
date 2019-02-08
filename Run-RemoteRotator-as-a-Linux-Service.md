@@ -28,11 +28,14 @@ and paste:
 [Unit]
 Description=RemoteRotator Tower1
 After=network.target
+StartLimitInterval=0 # try endless
+StartLimitBurst=1 # limit trying restart to once (within the RestartSec period)
 
 [Service]
 User=rotator
 ExecStart=/usr/local/bin/remoteRotator server lan -d /dev/tower1 --azimuth-stop 180 -n "Tower1" -w "0.0.0.0" -k 7071
 Restart=always
+RestartSec=5 # try to restart every 5 seconds if not running
 
 [Install]
 WantedBy=multi-user.target%
