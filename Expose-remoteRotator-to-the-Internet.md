@@ -1,43 +1,38 @@
-Sometimes we want to control our rotators through the internet. Exposing remoteRotator directly to the internet is not a good idea and should be avoided. The prefered way to make the remoteRotator web interface available to the internet is to put a webserver in front of remoteRotator. There are plenty of production grade, open source web servers available. Just to name a few: [Caddy](https://caddyserver.com), [lighttpd](https://www.lighttpd.net), [nginx](http://nginx.org),... 
+Sometimes we want to control our rotators through the internet. Exposing remoteRotator directly to the internet is not a good idea and should be avoided. The preferred way to make the remoteRotator web interface available to the internet is to put a webserver (reverse proxy) in front of remoteRotator. There are plenty of production-grade, open-source web servers available. Just to name a few: [Caddy](https://caddyserver.com), [lighttpd](https://www.lighttpd.net), [nginx](http://nginx.org),... 
 
-This tutorial will use [Caddy](https://caddyserver.com), as it a lightweight, modern and easy to use webserver.
+This tutorial will use [Caddy v2](https://caddyserver.com), as it is a lightweight, modern, and easy to use webserver.
 
 ## Download Caddy
-Head over to [Caddy's download site](https://caddyserver.com/download) and fetch a copy of the version needed for your operating system / CPU architecture. 
+Head over to [Caddy's download site](https://caddyserver.com/download) and fetch a copy of the version needed for your operating system / CPU architecture. For this tutorial, you only need the plain version of Caddy. No additional plugins needed. In this tutorial, we assume that the `caddy` executable is located in `/usr/local/bin/caddy`.
 
-## basic caddyfile for remoteRotator
+## basic Caddyfile for remoteRotator
 Each Caddy instance is configured through a [Caddyfile](https://caddyserver.com/docs/caddyfile). So let's create a simple caddy file for:
-- caddy webserver exposed to the internet on port 8080
-- one local remoteRotator instance listening on http port 7070 on the same machine
-- username & password protection (username: tobias, password: mypwd)
-- logging to a local file called "/tmp/caddy_access.log"
+- caddy web server exposed to the internet on port 8080
+- one local remoteRotator instance listening on HTTP port 7070 on the same machine
+- username & password protection (username: tobias, password: mypasswd)
 - using gzip compressing
 
-open a new file with your favourite editor:
+open a new file with your favorite editor:
 
 ```bash
-$ vim ./caddyfile
+$ vim ./Caddyfile
 ```
 
 And copy the following content into the file:
 
 ```
 :8080 {
-        gzip
-        log /tmp/caddy_access.log
-        basicauth "tobias" mypwd {
-                realm "remoteRotator"
-                /
+        basicauth {
+		tobias JDJhJDE0JGlSeUtsSGthN2pPdTJMckJkQzEycmVXd3NKN3dJd3ZPZC9YOUpwcVE4dndpTEFVWmZMbTUy
         }
-        proxy / localhost:7070
-        proxy /ws localhost:7070 {
-                websocket
-                transparent
-        }
+        reverse_proxy /* localhost:7070
+        encode gzip
 }
 ```
 
-Key is that we are using caddy as a [reverse proxy](https://caddyserver.com/docs/proxy). We have to declare two sections, one for the http traffic and another one for the websocket.
+Since Caddy v2 does not allow plain passwords anymore, we have to hash the password using the `caddy hash-password` command. The resulting password hash for user `tobias` is `JDJhJDE0JGlSeUtsSGthN2pPdTJMckJkQzEycmVXd3NKN3dJd3ZPZC9YOUpwcVE4dndpTEFVWmZMbTUy`.
+
+Key is that we are using caddy as a [reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) and forward the incoming traffic to localhost 7070 on which our remoteRotator instance will be listening.
 
 Now we can execute in one shell our local instance of remoteRotator (adapt to your needs) and in another shell caddy:
 
@@ -49,14 +44,12 @@ no config file found
 ```
 
 ```bash
-$ caddy --conf ./caddyfile
-Activating privacy features... done.
-http://:8080
+$ caddy run --config ./Caddyfile
 ```
 
-Now you just have to make sure that the port 8080 from your home router is redirected to the machine where caddy is running on. You will find plenty of tutorials on the internet on how to do this.
+Now you just have to make sure that the port 8080 from your home router is redirected to the machine where Caddy is running on. You will find plenty of tutorials on the internet on how to do this.
 
-With this we can access in a browser our rotator through the internet. If you don't know the IP which has been assigned to you by your ISP, checkout [whatismyip.com](https://www.whatismyip.com).
+With the port forwarding on our router properly configured, we can now access our rotator through the internet. If you don't know the IP which has been assigned to you by your ISP, check out [whatismyip.com](https://www.whatismyip.com).
 
 When trying to access our remoteRotator we are prompted to enter our username & password:
 ![](https://i.imgur.com/ThhVXo6.png)
@@ -71,37 +64,28 @@ Although the setup above works, it has some flaws which we want to fix:
 2. Use TLS encryption so that our data (incl username & password) are properly encrypted when send over the wire.
 
 ### Setup DNS
-There are plenty of tutorials on the internet how to obtain a domain name. You might want to consider using a dynamic DNS service like [no-ip.com](https://no-ip.com). Because most ISPs re-assign you a new IP Address every now and then, a dynDNS service will automatically update the DNS entry to your home network (or wherever caddy & remoteRotator are running). We will assume that you have already a DNS name and the DNS A record pointing to the IP Address where caddy is running.
+There are plenty of tutorials on the internet on how to obtain a domain name. You might want to consider using a dynamic DNS service like [no-ip.com](https://no-ip.com). Because most ISPs re-assign you a new IP Address every now and then, a dynDNS service will automatically update the DNS entry to your home network (or wherever caddy & remoteRotator are running). We will assume that you have already a DNS name and the DNS A record pointing to the IP Address where Caddy is running.
 
 ### TLS
 The nice thing about caddy is, that it will request & and install [automatically a free TLS certificate](https://caddyserver.com/docs/automatic-https) from [Let's encrypt](https://letsencrypt.org) for our webserver. Sweet!
 
 Let's also add another rotator and use remoteRotator's web aggregator.
 
-So let's update our `caddyfile`:
+So let's update our `Caddyfile`:
 
 ```
-rotators.dh1tw.de {
-        tls {
-                alpn http/1.1
+rotator.dh1tw.de {
+        basicauth {
+		tobias JDJhJDE0JGlSeUtsSGthN2pPdTJMckJkQzEycmVXd3NKN3dJd3ZPZC9YOUpwcVE4dndpTEFVWmZMbTUy
         }
-        gzip
-        /tmp/caddy_access.log
-        basicauth "tobias" mypwd {
-                realm "remoteRotator"
-                /
-        }
-        proxy / localhost:7000
-        proxy /ws localhost:7000 {
-                websocket
-                transparent
-        }
+        reverse_proxy /* localhost:7070
+        encode gzip
 }
 ```
 
-For this tutorial I've create the subdomain `rotators.dh1tw.de` and pointed the DNS A record to my servers IP address (you do this on the site of your hosting provider). Caddy will listen now on port 80 and 443. We also force caddy to use HTTP 1.1 since HTTP2 & websockets don't work well together. Accessing the lower 1024 ports requires typically privilege escalation. On Linux we can give caddy permission to bind to port 80 and 443 without being root using `setcap`.
+For this tutorial, I have created the subdomain `rotators.dh1tw.de` and pointed the DNS A record to my server's IP address (you do this on the site of your hosting provider). Caddy will listen by default on port 443 (HTTPS). Accessing the lower 1024 ports requires typically privilege escalation. On Linux, the correct way is to give Caddy the permission to bind port 443 without being root. This can be done by using the `setcap` command.
 
-Let's check were the binary is located:
+Let's check where the `remoteRotator` binary is located:
 
 ```bash
 $ which caddy
@@ -114,7 +98,7 @@ Allow caddy to access ports below 1024 without elevated privileges:
 $ sudo setcap cap_net_bind_service=+ep /usr/local/bin/caddy
 ```
 
-Now let's fire up our two rotators, the web aggregator and caddy each in their own shell:
+Now let's fire up two (dummy) rotators, the web aggregator and caddy each in their own shell:
 
 ```bash
 $ ./remoteRotator server lan -n "40m Yagi" -t "dummy" -w "0.0.0.0"
@@ -136,24 +120,10 @@ no config file found
 2018/01/21 20:43:03 listening on 127.0.0.1:7000 for HTTP connections
 ```
 
-When we start caddy for the first time with a FQDN, we are prompted to supply our email address for the Let's Encrypt TLS certificate. This is just needed once.
-
 ```bash
-$ caddy --conf ./caddyfile
-Activating privacy features...
-Your sites will be served over HTTPS automatically using Let's Encrypt.
-By continuing, you agree to the Let's Encrypt Subscriber Agreement at:
-  https://acme-v01.api.letsencrypt.org/terms
-Please enter your email address so you can recover your account if needed.
-You can leave it blank, but you'll lose the ability to recover your account.
-Email address: tobias@dh1tw.de
- done.
-https://rotators.dh1tw.de
-http://rotators.dh1tw.de
+$ caddy --conf ./Caddyfile
 ```
 
 When browsing to our domain, the connection has now the TLS padlock next to the URL.
-
-Unfortunately, there is a small caveat: While this works fine with Chrome & Firefox, Safari doesn't support BasicAuth through websockets.
 
 ![](https://i.imgur.com/qoZF1io.png)
